@@ -156,12 +156,12 @@
 
   // Corrections : toutes celles d'une compétence, sur deux colonnes, pour se corriger à plusieurs.
   // Ouverte par « #corrections » (tablettes de la classe), la page revient seule au choix de la classe.
-  let tablette = false, repos;
+  let tablette = false, repos; try { tablette = sessionStorage.tablette === "1"; } catch { /* sans mémoire */ }
   const veille = () => { clearTimeout(repos); if (tablette) repos = setTimeout(() => { location.hash = "corrections"; }, 180000); };
   ["pointerdown", "keydown", "scroll"].forEach((t) => window.addEventListener(t, veille, { passive: true }));
   function choixClasse() {
-    tablette = true; document.title = "Corrections";
-    page.innerHTML = `<main class="acc w"><h1>Corrections</h1><p class="sous">Choisis ta classe.</p>${N.map((n) => `<a class="bande k${n[0]}" href="#${n}-corrections"><b>${n}</b><span><strong>${nb(e(actuel(n).titre))}</strong></span>${dessin(actuel(n).dessin)}</a>`).join("")}<p class="tab"><a href="#">Aller sur le site</a></p></main>`;
+    tablette = true; try { sessionStorage.tablette = "1"; } catch { /* sans mémoire */ } document.title = "Corrections";
+    page.innerHTML = `<main class="acc w"><h1>Corrections</h1><p class="sous">Choisis ta classe.</p>${N.map((n) => `<a class="bande k${n[0]}" href="#${n}-corrections"><b>${n}</b><span><strong>${nb(e(actuel(n).titre))}</strong></span>${dessin(actuel(n).dessin)}</a>`).join("")}</main>`;
   }
   const image = (n, c, [i, t, w, h]) => `<img id="ex${i}" src="corrections/${n}-${c.id}-${i}.png" width="${w}" height="${h}" alt="Correction de l'exercice ${i} : ${e(t)}">`;
   const corriges = (n, c, a, b) => c.corrections.liste.filter(([i]) => i >= a && i <= b).map((x) => (cache(c, x[0]) ? `<p class="attente" id="ex${x[0]}"><b>Exercice ${x[0]}, maison</b>Correction en classe</p>` : image(n, c, x))).join("");
@@ -172,7 +172,7 @@
     const k = c.corrections, G = k.groupes; g = Math.min(+g || 0, G.length - 1);
     document.title = `Corrections : ${c.titre}`;
     const [, a, b] = G[g], L = k.liste.filter(([i]) => i >= a && i <= b), B = brevets(c, a, b);
-    page.innerHTML = `<div class="corr"><header class="tete"><div class="w2"><p class="lg"><a class="ret" href="${chemin(n, c, "corrige")}">← Retour au chapitre</a><span>${l.filter((x) => x !== c).map((x) => `<a href="#${n}-corrections-${x.id}">${nb(e(x.titre))}</a>`).join("")}${tablette ? `<a href="#corrections">Changer de classe</a>` : ""}</span></p><h1><small>Corrections, ${n}</small>${nb(e(c.titre))}</h1>
+    page.innerHTML = `<div class="corr"><header class="tete"><div class="w2"><p class="lg">${tablette ? `<a class="ret" href="#corrections">← Changer de classe</a>` : `<a class="ret" href="${chemin(n, c, "corrige")}">← Retour au chapitre</a>`}<span>${l.filter((x) => x !== c).map((x) => `<a href="#${n}-corrections-${x.id}">${nb(e(x.titre))}</a>`).join("")}</span></p><h1><small>Corrections, ${n}</small>${nb(e(c.titre))}</h1>
         <nav aria-label="Compétences">${G.map(([t], i) => `<a href="#${n}-corrections-${c.id}-${i + 1}" ${i === g ? 'aria-current="page"' : ""}>${nb(e(t))}</a>`).join("")}</nav></div></header>
       ${L.length > 5 ? `<nav class="num" aria-label="Exercices">${L.map(([i]) => `<button data-va="${i}">${i}</button>`).join("")}</nav>` : ""}<main class="cols">${corriges(n, c, a, b)}</main>${B.length ? `<p class="note w2">Exercice${B.length > 1 ? "s" : ""} de brevet (${B.join(", ")}) : la correction est sur MathALÉA, avec le QR code de ta feuille.</p>` : ""}</div>`;
   }
