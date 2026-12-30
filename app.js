@@ -19,6 +19,16 @@
   const surtitre = (n, c) => (c.etat === "encours" ? `En ce moment en ${n}` : `Dernier chapitre fait en ${n}`);
   const alea = (codes) => "https://coopmaths.fr/alea/?" + codes.map((c) => "id=" + encodeURIComponent(c) + "&i=1").join("&") + "&v=eleve&es=12110011";
   const ext = 'target="_blank" rel="noopener"';
+  // MémoMaths : le ou les chapitres correspondants. Un chapitre absent d'ici n'a pas de bouton.
+  const MEMO = {
+    "5e": { "relatifs-reperage": ["rel1"], enchainements: ["ench"], triangle: ["tri"], puissances: ["puis"], "symetrie-centrale": ["sym"], "calcul-litteral": ["lit"], aires: ["aire"] },
+    "4e": { "relatifs-addition": ["rel1"], pythagore: ["pyth"], statistiques: ["stat"], "relatifs-multiplication": ["rel2"], translations: ["transl"], "fractions-addition": ["frac1"], "pythagore-reciproque": ["recip"] },
+    "3e": { probabilites: ["proba"], "relatifs-fractions": ["rf"], pythagore: ["pyth"], "nombres-premiers": ["prem"], agrandissement: ["agr"], "calcul-litteral": ["lit"], thales: ["homo", "thal"] },
+  };
+  const NOM_MEMO = { homo: "Homothéties", thal: "Thalès" };
+  const memo = (n, c) => (MEMO[n] || {})[c.id] || [];
+  const lienMemo = (n, quoi, id) => `https://aclouteau.github.io/memomaths/#niveau=${n}&amp;${quoi}=${id}`;
+  const boutonsMemo = (n, c) => memo(n, c).map((id, _, l) => `<a href="${lienMemo(n, "reviser", id)}" ${ext}>${l.length > 1 ? `${NOM_MEMO[id]} sur MémoMaths` : "Réviser le cours sur MémoMaths"}</a>`).join("");
   const cle = (n, c, i) => `${n}/${c.id}/${i}`;
   const chemin = (n, c, o) => `#${n}-${c.id}${o ? "-" + o : ""}`;
   const marque = () => `<a class="site" href="#">${nb(e(S.titre))}</a>`;
@@ -152,7 +162,8 @@
       <main>${mot ? `<p class="mot">${e(mot)}</p>` : ""}${annonce(n)}<div id="revoir"></div>
         <section><h2>Les chapitres précédents</h2><ul class="tab">${l.slice().reverse().filter((c) => c !== une).map((c) => `<li><i>${dessin(c.dessin)}</i><h3><a href="${chemin(n, c)}">${nb(e(c.titre))}</a></h3><div class="cases">${cases(n, c)}</div></li>`).join("")}</ul></section>
         ${I.length ? `<section><h2>Les interrogations</h2>${tableI(n, I.filter((x) => !x.blanc))}</section>` : ""}${I.some((x) => x.blanc) ? `<section><h2>Contrôles communs et devoirs blancs</h2>${tableI(n, I.filter((x) => x.blanc))}</section>` : ""}
-        <section class="cinq"><div><h2>Cinq questions pour réviser</h2><p>Elles sont prises dans tous les chapitres de l'année et changent à chaque fois.</p></div><a class="bouton" href="#${n}-melange">Commencer</a></section></main>${pied(n)}</div>`;
+        <section class="cinq"><div><h2>Cinq questions pour réviser</h2><p>Elles sont prises dans tous les chapitres de l'année et changent à chaque fois.</p></div><a class="bouton" href="#${n}-melange">Commencer</a></section>
+        ${memo(n, une).length ? `<section class="cinq"><div><h2>Retenir le cours avec MémoMaths</h2><p>Des cartes sur les définitions, les propriétés et les formules des chapitres déjà vus.</p></div><a class="bouton" href="${lienMemo(n, "jusqua", memo(n, une).slice(-1)[0])}" ${ext}>Ouvrir MémoMaths</a></section>` : ""}</main>${pied(n)}</div>`;
     const maj = () => { const r = aRevoir(n); document.getElementById("revoir").innerHTML = r.length ? `<section><h2>À revoir</h2>${lignes(r)}</section>` : ""; };
     maj(); page.onferme = maj; brancher(n);
   }
@@ -168,7 +179,7 @@
     document.title = `${c.titre}, ${T[onglet].toLowerCase()} : ${n}`;
     const codes = [...new Set(c.objectifs.flatMap((o) => o.alea))];
     const plus = [...c.brevets.map((x) => `<li><a href="https://coopmaths.fr/alea/?uuid=${encodeURIComponent(x.uuid)}&amp;i=1" ${ext}>${e(x.titre)}</a></li>`)].join("");
-    const corps = onglet === "interrogations" ? `<h2>Les interrogations sur ce chapitre</h2>${tableI(n, interrosDe(n, c))}` : onglet === "entrainer" ? `<h2>Ce que je vais savoir faire</h2><p class="note">Choisis ce que tu veux travailler. « Me tester » pose deux questions rapides. « MathALÉA » propose des exercices corrigés, avec de nouveaux nombres à chaque fois.</p>${codes.length > 1 ? `<p class="par"><a class="bouton" href="${e(alea(codes))}" ${ext}>Tout le chapitre sur MathALÉA</a></p>` : ""}${lignes(c.objectifs.map((o, i) => ({ n, c, o, i })))}${plus ? `<h2>Comme au brevet</h2><ul class="suite">${plus}</ul>` : ""}<div id="bouge"></div>`
+    const corps = onglet === "interrogations" ? `<h2>Les interrogations sur ce chapitre</h2>${tableI(n, interrosDe(n, c))}` : onglet === "entrainer" ? `<h2>Ce que je vais savoir faire</h2><p class="note">Choisis ce que tu veux travailler. « Me tester » pose deux questions rapides. « MathALÉA » propose des exercices corrigés, avec de nouveaux nombres à chaque fois.${memo(n, c).length ? " « MémoMaths » aide à retenir le cours, avec 10 cartes." : ""}</p>${codes.length > 1 || memo(n, c).length ? `<div class="bt par">${codes.length > 1 ? `<a href="${e(alea(codes))}" ${ext}>Tout le chapitre sur MathALÉA</a>` : ""}${boutonsMemo(n, c)}</div>` : ""}${lignes(c.objectifs.map((o, i) => ({ n, c, o, i })))}${plus ? `<h2>Comme au brevet</h2><ul class="suite">${plus}</ul>` : ""}<div id="bouge"></div>`
       : onglet === "corrige" && enAttente(c) ? `<p class="par">La correction des exercices maison se fait en classe. Elle sera ici à la fin du chapitre.</p>${c.corrections.groupes.map(([t, x, y]) => `<h2>${nb(e(t))}</h2><div class="cols">${corriges(n, c, x, y)}</div>${brevets(c, x, y).length ? `<p class="note">Exercices de brevet (${brevets(c, x, y).join(", ")}) : la correction est sur MathALÉA, avec le QR code de ta feuille.</p>` : ""}`).join("")}`
       : (onglet === "corrige" && c.corrections ? `<p class="par">Pour te corriger plus vite : <a href="#${n}-corrections-${c.id}">les corrections, compétence par compétence</a></p>` : "") + feuilles(`${b}-${onglet}`, c[onglet], `${T[onglet]} : ${c.titre}`);
     page.innerHTML = `<div class="w">${haut(n)}${encadre(c === actuel(n) ? surtitre(n, c) : `Chapitre de ${n}`, nb(e(c.titre)), c.dessin, `<div class="cases">${cases(n, c, onglet)}</div>`)}<main class="corps">${corps}${retour(n)}</main></div>`;
