@@ -154,10 +154,29 @@
     f.form.addEventListener("submit", (ev) => { ev.preventDefault(); const a = z.querySelector("a"); if (a) a.focus(); });
   }
 
+  // Problème de la semaine. Sur le site des élèves, le fichier ne contient que ce qui est déjà donné ; le brouillon montre tout, avec les dates.
+  const problemes = (n) => (window.PROBLEMES || {})[n] || [];
+  const aujourdhui = () => new Date().toLocaleDateString("sv-SE");
+  const rangP = (n) => { const l = problemes(n); return Math.max(0, vraiSite ? l.length - 1 : l.filter((x) => x.le <= aujourdhui()).length - 1); };
+  const lienP = (n, i) => `#${n}-probleme-${i + 1}`;
+  const jourP = (d) => new Date(d + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" }).replace(/^1 /, "1er ");
+  const ligneP = (n) => { const l = problemes(n), i = rangP(n); return l.length ? `<a class="prob" href="${lienP(n, i)}"><span>Problème de la semaine</span><b>${nb(e(l[i].titre))}</b></a>` : ""; };
+  function probleme(n, i) {
+    const l = problemes(n), x = l[i], a = rangP(n), futur = (d) => !vraiSite && d > aujourdhui();
+    document.title = `${x.titre} : problème de la semaine, ${n}`;
+    const autres = l.map((y, j) => [y, j]).filter(([, j]) => j !== i).reverse();
+    page.innerHTML = `<div class="w">${haut(n)}<main class="pb"><p class="quoi">${i === a ? "Problème de la semaine" : `Problème du ${jourP(x.le)}`}</p><h1>${nb(e(x.titre))}</h1>
+      ${futur(x.le) ? `<p class="prevu">Les élèves verront cet énoncé le ${jourP(x.le)}.</p>` : ""}<div class="en">${x.enonce}</div>
+      <details><summary>Un coup de pouce</summary><div>${x.indice}</div></details>
+      ${x.reponse ? `<details><summary>La réponse</summary><div>${x.reponse}</div></details>${futur(x.corrige) ? `<p class="prevu">Les élèves verront la réponse le ${jourP(x.corrige)}.</p>` : ""}` : `<p class="note">La réponse sera ici après la correction en classe.</p>`}
+      ${autres.length ? `<h2>Les autres problèmes</h2><ul class="suite">${autres.map(([y, j]) => `<li><a href="${lienP(n, j)}">${nb(e(y.titre))}</a>${futur(y.le) ? ` <small>prévu le ${jourP(y.le)}</small>` : ""}</li>`).join("")}</ul>` : ""}
+      <p class="fil"><a href="#${n}">← Retour à la page de ${n}</a></p></main></div>`;
+  }
+
   function classe(n) {
     document.title = `${n} : ${S.titre}`;
     const l = visibles(n), une = actuel(n), mot = (S.message || {})[n], I = interros(n);
-    page.innerHTML = `<div class="w">${haut(n)}${encadre(surtitre(n, une), nb(e(une.titre)), une.dessin, `<div class="cases">${cases(n, une)}</div>`)}
+    page.innerHTML = `<div class="w">${haut(n)}${encadre(surtitre(n, une), nb(e(une.titre)), une.dessin, `<div class="cases">${cases(n, une)}</div>`)}${ligneP(n)}
       <form class="cherche" role="search"><label for="cherche">Chercher une notion</label><input id="cherche" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="${{ "5e": "médiatrice", "4e": "hypoténuse", "3e": "PGCD" }[n] || ""}"><div id="trouve" aria-live="polite"></div></form>
       <main>${mot ? `<p class="mot">${e(mot)}</p>` : ""}${annonce(n)}<div id="revoir"></div>
         <section><h2>Les chapitres précédents</h2><ul class="tab">${l.slice().reverse().filter((c) => c !== une).map((c) => `<li><i>${dessin(c.dessin)}</i><h3><a href="${chemin(n, c)}">${nb(e(c.titre))}</a></h3><div class="cases">${cases(n, c)}</div></li>`).join("")}</ul></section>
@@ -265,6 +284,7 @@
     else if (/^corrections/.test(r)) { const [, id, g] = r.slice(12).match(/^(.*?)(?:-(\d+))?$/); corrections(n, id, (g || 1) - 1); }
     else if (/^maison/.test(r)) maison(n, r.slice(7));
     else if (r === "melange") melangeur(n);
+    else if (/^probleme(-\d+)?$/.test(r) && problemes(n).length) { const i = +r.slice(9) - 1; probleme(n, problemes(n)[i] ? i : rangP(n)); }
     else if (/^interro-/.test(r)) { const x = interros(n).find((y) => r === "interro-" + y.id || r === `interro-${y.id}-corrige`); x ? interrogation(n, x, r.endsWith("-corrige")) : classe(n); }
     else {
       const [, id, o, p] = r.match(/^(.*?)(?:-(lecon|exercices|corrige|entrainer|interrogations)(?:-(\d+))?)?$/), c = visibles(n).find((x) => x.id === id);
