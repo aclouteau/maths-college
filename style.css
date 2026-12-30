@@ -94,7 +94,7 @@ footer{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;padding-block
 @media print{.cherche{display:none}}
 
 /* problème de la semaine */
-.prob{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline;margin-top:12px;padding:11px 18px;border:1px solid var(--kt);border-radius:10px;font-weight:700;text-decoration:none}.prob:hover{background:var(--kp)}.prob span{color:var(--k)}.prob b{text-decoration:underline;text-underline-offset:4px}
+.prob{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline;margin-top:12px;padding:11px 18px;border:1px solid var(--kt);border-radius:10px;font-weight:700;text-decoration:none}.prob:hover{background:var(--kp)}.prob span{color:var(--k)}.prob b{font-weight:400;text-decoration:underline;text-underline-offset:4px}
 .pb{max-width:720px;padding-top:8px}.quoi{font-weight:700;color:var(--k)}.pb h1{font-size:clamp(28px,4vw,38px);margin:2px 0 16px}.pb h2{margin-top:36px;font-size:25px}
 .en{margin-bottom:22px;font:400 22px/1.45 Stix,Georgia,serif}.en p+p,.pb details p+p{margin-top:10px}.pb p svg,.pb svg{max-width:100%;height:auto;margin:18px 0 8px;fill:none;stroke:var(--encre);stroke-width:2;stroke-linecap:round}
 .pb details{margin-top:10px;border:1px solid var(--trait);border-radius:9px}.pb summary{padding:11px 16px;font-weight:700;color:var(--k2);cursor:pointer}.pb details>div{padding:2px 16px 16px;font:400 20px/1.5 Stix,Georgia,serif}.pb .note{margin-top:16px}
