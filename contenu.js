@@ -1029,7 +1029,7 @@ window.SITE = {
       ],
       [
        14,
-       "Les cadres du menuisier",
+       "Les cadres de Fatou",
        708,
        844
       ],
