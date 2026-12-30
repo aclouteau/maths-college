@@ -59,7 +59,7 @@
     return `<div class="txt"><h3>${nb(e(o.texte))}</h3>${titre ? `<a class="de" href="${chemin(n, c, "entrainer")}">${nb(e(c.titre))}</a>` : ""}${liensObjectif(n, c, o)}</div>
       <div class="cote">${v ? `<span class="etat ${v}">${ETAT[v]}</span>` : ""}<button class="test" data-test="${e(cle(n, c, i))}">${v ? "Refaire le test" : "Me tester"}</button>${o.alea.length ? `<a class="alea" href="${e(alea(o.alea))}" ${ext}>MathALÉA</a>` : "<span></span>"}</div>`;
   };
-  const lignes = (l) => `<ul class="obj">${l.map((x) => `<li>${contenuLigne(x)}</li>`).join("")}</ul>`;
+  const lignes = (l) => `<ul class="obj">${l.map((x) => `<li id="o-${x.c.id}-${x.i + 1}">${contenuLigne(x)}</li>`).join("")}</ul>`;
   const aRevoir = (n) => visibles(n).flatMap((c) => c.objectifs.map((o, i) => ({ n, c, o, i, titre: true }))).filter((x) => avis[cle(n, x.c, x.i)] === "r");
   const trouver = (k) => { const [n, id, i] = k.split("/"), c = S.niveaux[n].find((x) => x.id === id); return { n, c, i: +i, o: c.objectifs[i] }; };
 
@@ -116,16 +116,45 @@
   const jour = (d) => new Date(d + "T12:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   const annonce = (n) => visibles(n).filter((c) => c.prevue && new Date(c.prevue + "T23:59") >= new Date()).map((c) => `<p class="mot">Interrogation le ${jour(c.prevue)} : <a href="${chemin(n, c, "entrainer")}">${nb(e(c.titre))}</a></p>`).join("");
 
+  // Recherche d'une notion : seulement dans la classe affichée. Une faute de frappe est acceptée.
+  const mots = (t) => sansAccent(t).replace(/œ/g, "oe").split(/[^a-z0-9]+/).filter((x) => x.length > 1 && !/^(de|des|du|la|le|les|un|une|et|en|au|aux|ou|est|que|qu|par|avec|sur|dans)$/.test(x));
+  const ecart = (a, b) => { let l = [...b].map((_, i) => i + 1); l.unshift(0); for (let i = 1; i <= a.length; i++) { const k = [i]; for (let j = 1; j <= b.length; j++) k[j] = Math.min(l[j] + 1, k[j - 1] + 1, l[j - 1] + (a[i - 1] !== b[j - 1])); l = k; } return Math.min(...l.slice(Math.max(0, a.length - 1))); };
+  const NOTIONS = N.flatMap((n) => visibles(n).slice().reverse().flatMap((c) => (window.NOTIONS[`${n}/${c.id}`] || []).map(([t, i, autres, p]) => ({ n, c, t, i, p, o: c.objectifs[i - 1], A: mots(t), B: mots(`${autres} ${c.titre}`) }))));
+  function chercher(n, texte) {
+    const Q = mots(texte); if (!Q.length) return null;
+    const racine = (q) => (q.length > 4 ? q.replace(/(s|x)$/, "") : q);
+    const note = (q, l, flou) => (l.some((x) => (flou ? q.length > 4 && x[0] === q[0] && ecart(q, x) <= (q.length > 7 ? 2 : 1) : x.startsWith(racine(q)))));
+    for (const flou of [false, true]) {
+      const l = NOTIONS.filter((x) => x.n === n).map((x) => ({ x, s: Q.reduce((s, q) => s + (note(q, x.A, flou) ? 10 : note(q, x.B, flou) ? 1 : -1000), 0) })).filter((y) => y.s > 0);
+      // Le mot est dans le nom d'une notion : les simples rapprochements ne sont plus utiles.
+      const forts = l.filter((y) => y.s >= 10), g = (forts.length ? forts : l).sort((a, b) => b.s - a.s).map((y) => y.x);
+      if (g.length) return g;
+    }
+    return [];
+  }
+  const memoire = {};
+  const resultat = (x) => `<li class="k${x.n[0]}"><a href="${x.c.lecon ? chemin(x.n, x.c, "lecon-" + (x.p || x.o.page)) : chemin(x.n, x.c, "entrainer-" + x.i)}"><b>${nb(e(x.t))}</b><span>${nb(e(x.c.titre))}, ${x.c.lecon ? `leçon, page ${x.p || x.o.page}` : "s'entraîner"}</span></a></li>`;
+  function brancher(n) {
+    const f = document.getElementById("cherche"), z = document.getElementById("trouve");
+    const maj = () => {
+      memoire[n] = f.value; const l = chercher(n, f.value); if (!l) { z.innerHTML = ""; return; }
+      z.innerHTML = l.length ? `<ul>${l.slice(0, 8).map(resultat).join("")}</ul>` : `<p>Rien pour ce mot en ${n}. Vérifie l'orthographe ou essaie un autre mot.</p>`;
+    };
+    f.value = memoire[n] || ""; f.addEventListener("input", maj); maj();
+    f.form.addEventListener("submit", (ev) => { ev.preventDefault(); const a = z.querySelector("a"); if (a) a.focus(); });
+  }
+
   function classe(n) {
     document.title = `${n} : ${S.titre}`;
     const l = visibles(n), une = actuel(n), mot = (S.message || {})[n], I = interros(n);
     page.innerHTML = `<div class="w">${haut(n)}${encadre(surtitre(n, une), nb(e(une.titre)), une.dessin, `<div class="cases">${cases(n, une)}</div>`)}
+      <form class="cherche" role="search"><label for="cherche">Chercher une notion</label><input id="cherche" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="${{ "5e": "médiatrice", "4e": "hypoténuse", "3e": "PGCD" }[n] || ""}"><div id="trouve" aria-live="polite"></div></form>
       <main>${mot ? `<p class="mot">${e(mot)}</p>` : ""}${annonce(n)}<div id="revoir"></div>
         <section><h2>Les chapitres précédents</h2><ul class="tab">${l.slice().reverse().filter((c) => c !== une).map((c) => `<li><i>${dessin(c.dessin)}</i><h3><a href="${chemin(n, c)}">${nb(e(c.titre))}</a></h3><div class="cases">${cases(n, c)}</div></li>`).join("")}</ul></section>
         ${I.length ? `<section><h2>Les interrogations</h2>${tableI(n, I.filter((x) => !x.blanc))}</section>` : ""}${I.some((x) => x.blanc) ? `<section><h2>Contrôles communs et devoirs blancs</h2>${tableI(n, I.filter((x) => x.blanc))}</section>` : ""}
         <section class="cinq"><div><h2>Cinq questions pour réviser</h2><p>Elles sont prises dans tous les chapitres de l'année et changent à chaque fois.</p></div><a class="bouton" href="#${n}-melange">Commencer</a></section></main>${pied(n)}</div>`;
     const maj = () => { const r = aRevoir(n); document.getElementById("revoir").innerHTML = r.length ? `<section><h2>À revoir</h2>${lignes(r)}</section>` : ""; };
-    maj(); page.onferme = maj;
+    maj(); page.onferme = maj; brancher(n);
   }
 
   // Un document : ses pages en images, un toucher agrandit. Le PDF sert à imprimer.
@@ -145,6 +174,7 @@
     page.innerHTML = `<div class="w">${haut(n)}${encadre(c === actuel(n) ? surtitre(n, c) : `Chapitre de ${n}`, nb(e(c.titre)), c.dessin, `<div class="cases">${cases(n, c, onglet)}</div>`)}<main class="corps">${corps}${retour(n)}</main></div>`;
     const z = document.getElementById("bouge");
     if (z && window.figureVivante) { z.innerHTML = '<h2>Une figure à déplacer</h2><figure id="vive"></figure>'; if (!window.figureVivante(c.dessin, document.getElementById("vive"))) z.remove(); }
+    if (p && onglet === "entrainer") { const f = document.getElementById(`o-${c.id}-${p}`); if (f) { f.classList.add("vise"); f.scrollIntoView({ block: "center" }); return true; } }
     if (p > 1) { const f = document.getElementById("p" + p); if (f) { const x = document.getElementById("p1").firstChild, go = () => f.scrollIntoView(); go(); if (!x.complete) x.addEventListener("load", go); return true; } }
   }
   function interrogation(n, x, corrige) {

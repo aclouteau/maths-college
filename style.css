@@ -83,3 +83,12 @@ footer{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;padding-block
 .attente{break-inside:avoid;margin-bottom:22px;padding:14px 16px;border:1px solid var(--trait);border-radius:9px;color:var(--doux)}.attente b{display:block;color:var(--encre)}.corps .cols{padding:4px 0 10px}
 @media(max-width:760px){.brouillon span{margin-left:0}}
 @media print{.brouillon{display:none}}
+
+/* chercher une notion */
+.cherche{display:grid;grid-template-columns:max-content minmax(0,360px) 1fr;gap:0 14px;align-items:center;margin-top:18px}.cherche label{font-weight:700}
+.cherche input{width:100%;height:46px;padding:0 14px;border:1.5px solid #8a909b;border-radius:9px;background:#fff;color:var(--encre);font:inherit}.cherche input:focus{outline:0;border-color:var(--k);box-shadow:0 0 0 1px var(--k)}.cherche input::placeholder{color:#6b727c}
+#trouve{grid-column:1/-1}#trouve p{margin-top:12px;color:var(--doux)}#trouve ul{margin-top:8px;border-bottom:1px solid var(--trait)}#trouve li{border-top:1px solid var(--trait)}
+#trouve a{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline;padding:10px 8px;text-decoration:none}#trouve a:hover{background:var(--kp)}#trouve b{color:var(--k2);text-decoration:underline;text-underline-offset:3px}#trouve span{color:var(--doux);font-size:16px}
+.obj li.vise{padding-inline:14px;border-radius:9px;position:relative;border-color:transparent;box-shadow:0 0 0 2px var(--k)}
+@media(max-width:560px){.cherche{grid-template-columns:1fr;gap:6px}}
+@media print{.cherche{display:none}}
