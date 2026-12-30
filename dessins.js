@@ -3,3 +3,4 @@ window.DESSINS = {"droite": "<path class=\"\" d=\"M8.0 66.0L192.0 66.0\"/><path 
 ,"angledroit":"<polygon class=\"f\" points=\"40,98 152,98 40,30\"/><path class=\"j\" d=\"M40 86H52V98\"/><text x=\"29\" y=\"110\">A</text><text x=\"164\" y=\"110\">B</text><text x=\"32\" y=\"26\">C</text><text x=\"66\" y=\"86\" style=\"font-size:20px;fill:var(--rouge)\">?</text>"
 ,"thales":"<path d=\"M96 8L40 116\"/><path d=\"M92 8L172 116\"/><path class=\"j\" d=\"M58 48H138\"/><path class=\"j\" d=\"M32 98H176\"/><text x=\"108\" y=\"16\">A</text><text x=\"62\" y=\"42\">M</text><text x=\"134\" y=\"42\">N</text><text x=\"38\" y=\"92\">B</text><text x=\"172\" y=\"92\">C</text>"
 };
+window.DESSINS.probleme = "<text x=\"100\" y=\"94\" style=\"font:600 96px Stix,Georgia,serif\">?</text>"; // problème de la semaine

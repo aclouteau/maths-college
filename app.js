@@ -161,16 +161,17 @@
   const lienP = (n, i) => `#${n}-probleme-${i + 1}`;
   const jourP = (d) => new Date(d + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" }).replace(/^1 /, "1er ");
   const ligneP = (n) => { const l = problemes(n), i = rangP(n); return l.length ? `<a class="prob" href="${lienP(n, i)}"><span>Problème de la semaine</span><b>${nb(e(l[i].titre))}</b></a>` : ""; };
-  function probleme(n, i) {
-    const l = problemes(n), x = l[i], a = rangP(n), futur = (d) => !vraiSite && d > aujourdhui();
+  const casesP = (n, i, k) => { const x = problemes(n)[i]; return `<a href="${lienP(n, i)}" ${k === "enonce" ? 'aria-current="page"' : ""}>Énoncé</a>${k ? `<a href="${lienP(n, i)}-aide" ${k === "aide" ? 'aria-current="page"' : ""}>Coup de pouce</a>` : ""}` + (x.reponse ? `<a href="${lienP(n, i)}-reponse" ${k === "reponse" ? 'aria-current="page"' : ""}>Réponse</a>` : '<span aria-label="Réponse : pas encore en ligne">Réponse</span>'); };
+  function probleme(n, i, k) {
+    const l = problemes(n), x = l[i], futur = (d) => !vraiSite && d > aujourdhui(); if (k === "reponse" && !x.reponse) k = "enonce";
     document.title = `${x.titre} : problème de la semaine, ${n}`;
     const autres = l.map((y, j) => [y, j]).filter(([, j]) => j !== i).reverse();
-    page.innerHTML = `<div class="w">${haut(n)}<main class="pb"><p class="quoi">${i === a ? "Problème de la semaine" : `Problème du ${jourP(x.le)}`}</p><h1>${nb(e(x.titre))}</h1>
-      ${futur(x.le) ? `<p class="prevu">Les élèves verront cet énoncé le ${jourP(x.le)}.</p>` : ""}<div class="en">${x.enonce}</div>
-      <details><summary>Un coup de pouce</summary><div>${x.indice}</div></details>
-      ${x.reponse ? `<details><summary>La réponse</summary><div>${x.reponse}</div></details>${futur(x.corrige) ? `<p class="prevu">Les élèves verront la réponse le ${jourP(x.corrige)}.</p>` : ""}` : `<p class="note">La réponse sera ici après la correction en classe.</p>`}
-      ${autres.length ? `<h2>Les autres problèmes</h2><ul class="suite">${autres.map(([y, j]) => `<li><a href="${lienP(n, j)}">${nb(e(y.titre))}</a>${futur(y.le) ? ` <small>prévu le ${jourP(y.le)}</small>` : ""}</li>`).join("")}</ul>` : ""}
+    page.innerHTML = `<div class="w">${haut(n)}${encadre(i === rangP(n) ? `Problème de la semaine en ${n}` : `Problème du ${jourP(x.le)}`, nb(e(x.titre)), "probleme", `<div class="cases troisc">${casesP(n, i, k)}</div>`)}<main class="corps pb">
+      <h2>Énoncé</h2><div class="en">${x.enonce}</div>${k === "aide" ? `<h2 id="suite">Coup de pouce</h2><div class="en">${x.indice}</div>` : k === "reponse" ? `<h2 id="suite">Réponse</h2><div class="en">${x.reponse}</div>` : x.reponse ? "" : `<p class="note">La réponse sera ici après la correction en classe.</p>`}
+      ${futur(x.corrige) ? `<p class="note">Pour toi : les élèves verront l'énoncé le ${jourP(x.le)}, la réponse le ${jourP(x.corrige)}.</p>` : ""}
+      ${autres.length ? `<section><h2>Les autres problèmes de ${n}</h2><ul class="tab it">${autres.map(([y, j]) => `<li><h3><a href="${lienP(n, j)}">${nb(e(y.titre))}</a><small>${futur(y.le) ? "Prévu" : "Donné"} le ${jourP(y.le)}</small></h3><div class="cases">${casesP(n, j)}</div></li>`).join("")}</ul></section>` : ""}
       <p class="fil"><a href="#${n}">← Retour à la page de ${n}</a></p></main></div>`;
+    const z = document.getElementById("suite"); if (z) { const r = z.nextElementSibling.getBoundingClientRect(); if (r.bottom > innerHeight) { z.scrollIntoView({ block: r.height > innerHeight * 0.6 ? "start" : "center" }); return true; } }
   }
 
   function classe(n) {
@@ -284,7 +285,7 @@
     else if (/^corrections/.test(r)) { const [, id, g] = r.slice(12).match(/^(.*?)(?:-(\d+))?$/); corrections(n, id, (g || 1) - 1); }
     else if (/^maison/.test(r)) maison(n, r.slice(7));
     else if (r === "melange") melangeur(n);
-    else if (/^probleme(-\d+)?$/.test(r) && problemes(n).length) { const i = +r.slice(9) - 1; probleme(n, problemes(n)[i] ? i : rangP(n)); }
+    else if (/^probleme(-\d+(-aide|-reponse)?)?$/.test(r) && problemes(n).length) { const [, i, k] = r.split("-"); garde = probleme(n, problemes(n)[i - 1] ? i - 1 : rangP(n), k || "enonce"); }
     else if (/^interro-/.test(r)) { const x = interros(n).find((y) => r === "interro-" + y.id || r === `interro-${y.id}-corrige`); x ? interrogation(n, x, r.endsWith("-corrige")) : classe(n); }
     else {
       const [, id, o, p] = r.match(/^(.*?)(?:-(lecon|exercices|corrige|entrainer|interrogations)(?:-(\d+))?)?$/), c = visibles(n).find((x) => x.id === id);
